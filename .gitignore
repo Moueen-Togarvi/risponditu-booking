@@ -1,0 +1,39 @@
+.next/
+node_modules/
+out/
+build/
+dist/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+dev.log
+server.log
+
+# Environment
+.env
+.env.local
+.env.*.local
+.env.*
+
+# Editor/IDE
+.vscode/
+.idea/
+.DS_Store
+
+# Mac/OSX
+Icon\r
+
+# Coverage
+coverage/
+
+# Misc
+/.turbo
+/.parcel-cache
+/.cache
+
+# Prisma
+/prisma/dev.db

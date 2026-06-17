@@ -1,0 +1,180 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+//
+// RispondiTu — Multi-tenant appointment booking SaaS for hair salons & barbershops.
+// Data fallback hierarchy conceptually mirrors the production stack:
+//   PostgreSQL (Primary DB) ➡️ Google Sheets ➡️ DEMO_SHOPS
+// In this Next.js adaptation the primary DB is SQLite (Prisma), and the
+// DEMO_SHOPS fallback layer is reproduced by the seed script + db_service.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// A single salon/barbershop tenant. Multi-tenant scoping key = `slug`
+/// (this is the value that arrives as `shop_id` on the white-label landing page).
+model Shop {
+  id        String   @id
+  slug      String   @unique // shop_id used in URLs (?shop_id=<slug>)
+  businessName    String
+  shortDescription String
+  logoUrl         String?
+  coverImageUrl   String?
+  /// Hand-picked brand palette (NOT AI-generated). Hex without #.
+  primaryColor    String
+  secondaryColor  String
+  accentTextColor String
+  whatsappPhone   String // E.164, e.g. +393331234567
+  ownerName       String
+  ownerEmail      String
+  address         String
+  city            String
+  /// Configuration flags that drive the booking flow UX.
+  enableMultiService Boolean @default(false)
+  showOperator      Boolean @default(true)
+  slotDurationMinutes Int @default(30)
+  timezone        String @default("Europe/Rome")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  services      Service[]
+  operators     Operator[]
+  businessHours BusinessHour[]
+  bookings      Booking[]
+  notifications Notification[]
+  reviews       Review[]
+
+  @@map("shops")
+}
+
+model Service {
+  id              String  @id @default(cuid())
+  shopId          String
+  shop            Shop    @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name            String
+  description     String?
+  durationMinutes Int
+  priceCents      Int
+  category        String?
+  isActive        Boolean @default(true)
+  createdAt       DateTime @default(now())
+
+  bookings         Booking[]
+  operatorServices OperatorService[]
+  reviews          Review[]
+
+  @@map("services")
+}
+
+model Operator {
+  id        String  @id @default(cuid())
+  shopId    String
+  shop      Shop    @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name      String
+  role      String
+  avatarUrl String?
+  isActive  Boolean @default(true)
+
+  bookings         Booking[]
+  operatorServices OperatorService[]
+
+  @@map("operators")
+}
+
+/// Many-to-many between operators and the services they can perform.
+model OperatorService {
+  operatorId String
+  serviceId  String
+  operator   Operator @relation(fields: [operatorId], references: [id], onDelete: Cascade)
+  service    Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([operatorId, serviceId])
+  @@map("operator_services")
+}
+
+/// Weekly business hours. dayOfWeek: 0=Sunday ... 6=Saturday.
+model BusinessHour {
+  id        String  @id @default(cuid())
+  shopId    String
+  shop      Shop    @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  dayOfWeek Int
+  openTime  String // "09:00"
+  closeTime String // "18:00"
+  isClosed  Boolean @default(false)
+
+  @@unique([shopId, dayOfWeek])
+  @@map("business_hours")
+}
+
+/// A confirmed/pending customer appointment.
+model Booking {
+  id              String   @id @default(cuid())
+  shopId          String
+  shop            Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  serviceId       String
+  service         Service  @relation(fields: [serviceId], references: [id])
+  operatorId      String?
+  operator        Operator? @relation(fields: [operatorId], references: [id])
+  customerName    String
+  customerPhone   String
+  customerEmail   String?
+  /// The appointment start moment (UTC ISO stored as SQLite text).
+  date            DateTime
+  durationMinutes Int
+  priceCents      Int
+  /// confirmed | cancelled | completed | noshow | rescheduled
+  status          String   @default("confirmed")
+  whatsappMessageId String?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([shopId, date])
+  @@index([shopId, customerPhone])
+  @@map("bookings")
+}
+
+/// Audit log for B2B owner alerts + B2C customer WhatsApp notifications.
+model Notification {
+  id        String   @id @default(cuid())
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  /// b2b_alert | b2c_confirmation | b2c_reminder | b2c_cancellation | b2c_rescheduled
+  type      String
+  /// whatsapp | email | webhook
+  channel   String
+  recipient String
+  /// JSON-encoded payload (template name, body, buttons, etc.)
+  payload   String
+  /// queued | sent | delivered | failed
+  status    String   @default("sent")
+  createdAt DateTime @default(now())
+
+  @@index([shopId, createdAt])
+  @@map("notifications")
+}
+
+/// Customer review left after a completed appointment. Drives the aggregate
+/// rating shown on the landing page + the per-service review feed.
+model Review {
+  id         String   @id @default(cuid())
+  shopId     String
+  shop       Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  bookingId  String? // optional link back to the booking
+  serviceId  String?
+  service    Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  customerName  String
+  customerPhone String
+  rating     Int // 1..5
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  @@index([shopId, createdAt])
+  @@index([shopId, rating])
+  @@map("reviews")
+}
