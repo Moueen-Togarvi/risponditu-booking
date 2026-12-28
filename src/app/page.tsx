@@ -299,9 +299,6 @@ function ShopApp({
               {data ? data.shop.businessName : "RispondiTu"} · powered by RispondiTu SaaS
             </span>
           </div>
-          <span className="text-center sm:text-right">
-            Multi-tenant · Fallback: PostgreSQL ➡️ Sheets ➡️ DEMO_SHOPS
-          </span>
         </div>
       </footer>
     </div>
@@ -328,7 +325,7 @@ function ErrorState({ error, onRetry }: { error: string; onRetry: () => void }) 
     <Card className="border-destructive/40">
       <CardContent className="py-10 text-center">
         <AlertCircle className="h-10 w-10 mx-auto mb-3 text-destructive" />
-        <p className="font-semibold">Impossibile caricare il salone</p>
+        <p className="font-semibold">Could not load the salon</p>
         <p className="text-sm text-muted-foreground mt-1">{error}</p>
         <Button onClick={onRetry} variant="outline" className="mt-4 gap-1.5">
           <Loader2 className="h-4 w-4" /> Back to salons

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { requireOwner } from "@/lib/owner-auth";
 import { getShopBySlug, listServices } from "@/lib/db_service";
 import { db } from "@/lib/db";
+import { wallClockNow } from "@/lib/availability";
 
 export const dynamic = "force-dynamic";
 
@@ -19,13 +21,16 @@ export async function GET(
   _req: Request,
   { params }: { params: Promise<{ shopId: string }> },
 ) {
+  const denied = await requireOwner();
+  if (denied) return denied;
+
   const { shopId } = await params;
   const shop = await getShopBySlug(shopId);
   if (!shop) {
     return NextResponse.json({ error: "Shop not found" }, { status: 404 });
   }
 
-  const now = new Date();
+  const now = wallClockNow(shop.timezone);
   const todayStart = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0),
   );
@@ -104,7 +109,7 @@ export async function GET(
       todayRevenue,
       weekCount: weekBookings.length,
       weekRevenue,
-      monthCount: monthBookings.length,
+      monthCount: new Set(monthBookings.map((b) => b.customerPhone)).size,
     },
     statusCounts: statusCounts.map((s) => ({ status: s.status, count: s._count })),
     todayBookings: todayBookings.map((b) => ({

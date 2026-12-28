@@ -27,6 +27,7 @@ export function NotificationLog({ shop }: { shop: ShopPublic }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<NotificationRow[]>([]);
+  const [locked, setLocked] = useState(false);
 
   // Fetch is triggered from the open-change event handler (NOT an effect) so
   // we never call setState synchronously inside an effect body.
@@ -34,6 +35,7 @@ export function NotificationLog({ shop }: { shop: ShopPublic }) {
     setLoading(true);
     try {
       const r = await fetch(`/api/shops/${encodeURIComponent(shop.slug)}/notifications`);
+      setLocked(r.status === 401);
       const j = r.ok ? await r.json() : { notifications: [] };
       setRows((j as { notifications: NotificationRow[] }).notifications ?? []);
     } catch {
@@ -53,7 +55,7 @@ export function NotificationLog({ shop }: { shop: ShopPublic }) {
       <SheetTrigger asChild>
         <Button variant="outline" size="sm" className="gap-1.5 bg-background/80 backdrop-blur">
           <Bell className="h-4 w-4" />
-          <span className="hidden sm:inline">Notifiche</span>
+          <span className="hidden sm:inline">Notifications</span>
         </Button>
       </SheetTrigger>
       <SheetContent className="w-full sm:max-w-md flex flex-col">
@@ -62,7 +64,7 @@ export function NotificationLog({ shop }: { shop: ShopPublic }) {
             <Bell className="h-4 w-4" /> Notification log
           </SheetTitle>
           <SheetDescription>
-            B2B owner alerts &amp; B2C WhatsApp — ultimi 30 eventi per {shop.businessName}.
+            B2B owner alerts &amp; B2C WhatsApp — last 30 events for {shop.businessName}.
           </SheetDescription>
         </SheetHeader>
 
@@ -74,7 +76,9 @@ export function NotificationLog({ shop }: { shop: ShopPublic }) {
           )}
           {!loading && rows.length === 0 && (
             <div className="py-10 text-center text-sm text-muted-foreground">
-              No notifications yet. Crea una booking per vederla qui.
+              {locked
+                ? "Only the owner can see this. Open Navigate → Dashboard to sign in."
+                : "No notifications yet. Make a booking to see it here."}
             </div>
           )}
           <div className="space-y-2 pb-4">
@@ -101,7 +105,7 @@ export function NotificationLog({ shop }: { shop: ShopPublic }) {
                     </span>
                   </div>
                   <p className="text-muted-foreground mb-1">
-                    A: <span className="font-medium text-foreground">{n.recipient}</span>
+                    To: <span className="font-medium text-foreground">{n.recipient}</span>
                   </p>
                   <p className="font-mono text-[11px] text-foreground/80 line-clamp-4 whitespace-pre-wrap">
                     {parsed?.body ?? n.payload}
@@ -139,9 +143,9 @@ function labelForType(t: string): string {
   const map: Record<string, string> = {
     b2b_alert: "B2B Alert",
     b2c_confirmation: "B2C Confirmation",
-    b2c_reminder: "B2C Promemoria",
+    b2c_reminder: "B2C Reminder",
     b2c_cancellation: "B2C Cancel",
-    b2c_rescheduled: "B2C Rescheduleto",
+    b2c_rescheduled: "B2C Rescheduled",
   };
   return map[t] ?? t;
 }

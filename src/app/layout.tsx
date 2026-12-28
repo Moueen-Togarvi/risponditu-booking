@@ -15,12 +15,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "RispondiTu — Prenotazioni online per saloni e barbershop",
+  title: "RispondiTu — Online booking for salons and barbershops",
   description:
-    "Piattaforma SaaS multi-tenant di prenotazioni per saloni di parrucchiere e barbershop. Landing page brandizzate dinamiche, flusso di booking asincrono e notifiche WhatsApp interattive.",
+    "Online booking for hair salons and barbershops, with a branded page for each salon.",
   keywords: [
     "RispondiTu",
-    "prenotazioni salone",
+    "salon booking",
     "barbershop",
     "multi-tenant SaaS",
     "booking",
@@ -28,20 +28,18 @@ export const metadata: Metadata = {
     "Next.js",
   ],
   authors: [{ name: "RispondiTu" }],
-  icons: {
-    icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
-  },
+  icons: { icon: "/logo.svg" },
   openGraph: {
-    title: "RispondiTu — Booking SaaS per saloni",
+    title: "RispondiTu — Booking for salons",
     description:
-      "Prenotazioni online multi-tenant con landing brandizzate e WhatsApp interattivo.",
+      "Online booking with a branded page for each salon.",
     siteName: "RispondiTu",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "RispondiTu — Booking SaaS",
-    description: "Prenotazioni online multi-tenant con WhatsApp interattivo.",
+    description: "Online booking for salons and barbershops.",
   },
 };
 

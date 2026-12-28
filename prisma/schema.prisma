@@ -4,7 +4,7 @@
 // RispondiTu — Multi-tenant appointment booking SaaS for hair salons & barbershops.
 // Data fallback hierarchy conceptually mirrors the production stack:
 //   PostgreSQL (Primary DB) ➡️ Google Sheets ➡️ DEMO_SHOPS
-// In this Next.js adaptation the primary DB is SQLite (Prisma), and the
+// In this Next.js adaptation the primary DB is PostgreSQL (Prisma), and the
 // DEMO_SHOPS fallback layer is reproduced by the seed script + db_service.
 
 generator client {
@@ -12,8 +12,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 /// A single salon/barbershop tenant. Multi-tenant scoping key = `slug`
@@ -123,7 +124,7 @@ model Booking {
   customerName    String
   customerPhone   String
   customerEmail   String?
-  /// The appointment start moment (UTC ISO stored as SQLite text).
+  /// The appointment start moment (salon wall-clock time stored as UTC).
   date            DateTime
   durationMinutes Int
   priceCents      Int

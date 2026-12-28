@@ -54,6 +54,13 @@ export async function POST(
       { status: 400 },
     );
   }
+  if (
+    [body.customerName, body.customerPhone, body.comment].some(
+      (value) => value != null && (typeof value !== "string" || value.length > 1000),
+    )
+  ) {
+    return NextResponse.json({ error: "One of the fields is not valid" }, { status: 400 });
+  }
   if (typeof body.rating !== "number" || body.rating < 1 || body.rating > 5) {
     return NextResponse.json(
       { error: "rating must be a number between 1 and 5" },

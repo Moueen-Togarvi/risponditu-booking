@@ -54,7 +54,7 @@ export async function PATCH(
       type: "b2c_cancellation",
       channel: "whatsapp",
       recipient: existing.customerPhone,
-      body: `Hi ${existing.customerName}, your booking for "${existing.serviceName}" on ${new Date(existing.date).toLocaleString("en-US", { timeZone: "Europe/Rome" })} has been cancelled. See you soon at ${shop.businessName}!`,
+      body: `Hi ${existing.customerName}, your booking for "${existing.serviceName}" on ${new Date(existing.date).toLocaleString("en-US", { timeZone: "UTC" })} has been cancelled. See you soon at ${shop.businessName}!`,
       template: "booking_cancellation_v1",
     });
     return NextResponse.json({ booking: updated });
@@ -77,7 +77,7 @@ export async function PATCH(
       type: "b2c_rescheduled",
       channel: "whatsapp",
       recipient: existing.customerPhone,
-      body: `Hi ${existing.customerName}, your booking has been rescheduled to ${new Date(body.date).toLocaleString("en-US", { timeZone: "Europe/Rome" })}. See you at ${shop.businessName}!`,
+      body: `Hi ${existing.customerName}, your booking has been rescheduled to ${new Date(body.date).toLocaleString("en-US", { timeZone: "UTC" })}. See you at ${shop.businessName}!`,
       template: "booking_rescheduled_v1",
     });
     return NextResponse.json({ booking: updated });

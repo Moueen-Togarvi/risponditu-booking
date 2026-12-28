@@ -39,7 +39,7 @@ export function useShop(slug: string | null): UseShopResult {
       const r = await fetch(`/api/shops/${encodeURIComponent(s)}`);
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
-        throw new Error(j.error ?? "Impossibile caricare il negozio");
+        throw new Error(j.error ?? "Could not load the salon");
       }
       const j = (await r.json()) as ShopBundle;
       setData(j);

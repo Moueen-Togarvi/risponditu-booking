@@ -232,7 +232,7 @@ export function BookingFlow({
       setStep("confirm");
       toast({
         title: "Booking confirmed!",
-        description: `${shop.businessName} can't wait to see you. WhatsApp sent to ${j.booking.customerPhone}.`,
+        description: `${shop.businessName} can't wait to see you.`,
       });
     } catch (e) {
       toast({
@@ -604,7 +604,7 @@ function ServiceStep(props: {
             {selectedServices.length > 0 ? (
               <>
                 <span className="text-muted-foreground">
-                  {selectedServices.length} servizio{selectedServices.length > 1 ? "i" : ""}
+                  {selectedServices.length} service{selectedServices.length > 1 ? "s" : ""}
                 </span>
                 <span className="flex items-center gap-1 text-muted-foreground">
                   <Clock className="h-3.5 w-3.5" /> {formatDuration(totalDuration)}
@@ -614,7 +614,7 @@ function ServiceStep(props: {
                 </span>
               </>
             ) : (
-              <span className="text-muted-foreground">Nessun servizio selezionato</span>
+              <span className="text-muted-foreground">No service selected</span>
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -703,7 +703,7 @@ function DateTimeStep(props: {
           {!date && (
             <div className="text-center py-12 text-sm text-muted-foreground">
               <CalendarDays className="h-10 w-10 mx-auto mb-2 opacity-30" />
-              Nessuna data selezionata
+              No date selected
             </div>
           )}
           {date && slotsLoading && (
@@ -807,7 +807,7 @@ function DetailsStep(props: {
             Your details
           </CardTitle>
           <CardDescription>
-            We'll use these details to send you a WhatsApp confirmation.
+            The salon uses these details to manage your appointment.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -901,8 +901,7 @@ function DetailsStep(props: {
           <div className="rounded-lg bg-[var(--brand-primary-soft)] p-3 text-xs text-[var(--brand-primary)] flex gap-2">
             <MessageCircle />
             <span>
-              You'll receive an interactive WhatsApp message with
-              <strong> Reschedule</strong> and <strong>Cancel</strong>.
+              To reschedule or cancel later, open <strong>My bookings</strong> and enter your phone number.
             </span>
           </div>
         </CardContent>
@@ -984,7 +983,7 @@ function ConfirmStep(props: {
           </div>
           <h2 className="text-2xl font-bold">Booking confirmed!</h2>
           <p className="text-muted-foreground mt-1">
-            We've sent the details via WhatsApp to{" "}
+            Your booking is saved under{" "}
             <span className="font-medium text-foreground">{booking.customerPhone}</span>
           </p>
 
@@ -1002,7 +1001,7 @@ function ConfirmStep(props: {
                     month: "long",
                     hour: "2-digit",
                     minute: "2-digit",
-                    timeZone: "Europe/Rome",
+                    timeZone: "UTC",
                   })}
                 </span>
               }
@@ -1014,20 +1013,6 @@ function ConfirmStep(props: {
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-2 justify-center text-xs">
-            <Badge variant="outline" className="gap-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              B2B owner alert sent
-            </Badge>
-            <Badge variant="outline" className="gap-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              Interactive WhatsApp sent
-            </Badge>
-            <Badge variant="outline" className="gap-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              Google Calendar slot blocked
-            </Badge>
-          </div>
 
           <div className="mt-5 flex flex-col sm:flex-row gap-2">
             <Button variant="outline" className="flex-1" onClick={onExit}>

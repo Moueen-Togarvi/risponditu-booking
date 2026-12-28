@@ -89,8 +89,8 @@ export function ManageBookings({ shop, onExit }: ManageBookingsProps) {
       if (!r.ok) throw new Error(j.error ?? "Error");
       setBookings((prev) => prev.filter((b) => b.id !== id));
       toast({
-        title: "Bookzione annullata",
-        description: "Cancellation confirmation sent via WhatsApp.",
+        title: "Booking cancelled",
+        description: "Your appointment has been cancelled.",
       });
     } catch (e) {
       toast({
@@ -125,8 +125,8 @@ export function ManageBookings({ shop, onExit }: ManageBookingsProps) {
         prev.map((b) => (b.id === id ? { ...b, date: j.booking.date, status: j.booking.status } : b)),
       );
       toast({
-        title: "Bookzione riprogrammata",
-        description: `New appointment: ${newDate.toLocaleString("en-US", { timeZone: "Europe/Rome" })}`,
+        title: "Booking rescheduled",
+        description: `New appointment: ${newDate.toLocaleString("en-US", { timeZone: "UTC" })}`,
       });
     } catch (e) {
       toast({
@@ -196,7 +196,7 @@ export function ManageBookings({ shop, onExit }: ManageBookingsProps) {
       {!loading && bookings.length > 0 && (
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            {bookings.length} booking{bookings.length > 1 ? "i" : ""} found{bookings.length > 1 ? "e" : ""}
+            {bookings.length} booking{bookings.length > 1 ? "s" : ""} found
           </p>
           {bookings.map((b) => (
             <Card key={b.id} className="overflow-hidden">
@@ -223,7 +223,7 @@ export function ManageBookings({ shop, onExit }: ManageBookingsProps) {
                             month: "short",
                             hour: "2-digit",
                             minute: "2-digit",
-                            timeZone: "Europe/Rome",
+                            timeZone: "UTC",
                           })}
                         </span>
                         {b.operatorName && (
@@ -277,15 +277,15 @@ export function ManageBookings({ shop, onExit }: ManageBookingsProps) {
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
-                          <AlertDialogTitle>Cancelre la booking?</AlertDialogTitle>
+                          <AlertDialogTitle>Cancel this booking?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            The appointment for "{b.serviceName}" del{" "}
-                            {new Date(b.date).toLocaleString("en-US", { timeZone: "Europe/Rome" })}{" "}
-                            will be cancelled. The Google Calendar slot will be freed and you'll receive a WhatsApp confirmation.
+                            The appointment for "{b.serviceName}" on{" "}
+                            {new Date(b.date).toLocaleString("en-US", { timeZone: "UTC" })}{" "}
+                            will be cancelled.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogCancel>Keep it</AlertDialogCancel>
                           <AlertDialogAction
                             onClick={() => cancel(b.id)}
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"

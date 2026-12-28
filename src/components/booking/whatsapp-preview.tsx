@@ -85,10 +85,8 @@ export function WhatsappPreviewCard({
         {/* Footer explanation */}
         <div className="px-4 py-2.5 bg-emerald-50 dark:bg-emerald-950/30 border-t border-emerald-100 dark:border-emerald-900">
           <p className="text-[11px] text-emerald-800 dark:text-emerald-300 leading-snug">
-            <span className="font-semibold">Meta Cloud API interactive flow:</span>{" "}
-            the customer receives this message automatically. The buttons
-            trigger the webhook <code className="font-mono">/api/webhooks/whatsapp</code>{" "}
-            which updates PostgreSQL + frees the Google Calendar slot.
+            <span className="font-semibold">Preview only:</span> the salon has not connected
+            WhatsApp yet, so this message is not sent.
           </p>
         </div>
       </CardContent>

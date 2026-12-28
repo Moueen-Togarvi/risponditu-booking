@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { getShopBySlug, listServices } from "@/lib/db_service";
 import {
   generateSlotsForDate,
-  localToUtc,
-} from "@/lib/availability";
+  localToUtc, wallClockNow } from "@/lib/availability";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +48,7 @@ export async function GET(
     return NextResponse.json({ slots: [] });
   }
 
-  const now = new Date();
+  const now = wallClockNow(shopRow.timezone);
   const collected: { iso: string; label: string; dateLabel: string; serviceName: string }[] = [];
 
   for (let offset = 0; offset < 7 && collected.length < limit; offset++) {
@@ -90,7 +89,7 @@ export async function GET(
           weekday: "short",
           day: "2-digit",
           month: "short",
-          timeZone: "Europe/Rome",
+          timeZone: "UTC",
         }),
         serviceName: svc.name,
       });

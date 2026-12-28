@@ -31,6 +31,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ShopPublic } from "@/lib/types";
+import { OwnerLogin } from "./owner-login";
 
 interface DashboardData {
   shop: { businessName: string; city: string; slug: string };
@@ -72,6 +73,7 @@ export function OwnerDashboard({ shop, onExit }: OwnerDashboardProps) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [needsLogin, setNeedsLogin] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,7 +82,13 @@ export function OwnerDashboard({ shop, onExit }: OwnerDashboardProps) {
       const r = await fetch(
         `/api/shops/${encodeURIComponent(shop.slug)}/dashboard`,
       );
+      if (r.status === 401) {
+        setData(null);
+        setNeedsLogin(true);
+        return;
+      }
       if (!r.ok) throw new Error("Failed to load dashboard");
+      setNeedsLogin(false);
       setData((await r.json()) as DashboardData);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error");
@@ -97,6 +105,12 @@ export function OwnerDashboard({ shop, onExit }: OwnerDashboardProps) {
     void loadRef.current().catch(() => void 0);
   }, [shop.slug]);
 
+  const signOut = async () => {
+    await fetch("/api/owner/session", { method: "DELETE" });
+    onExit();
+  };
+
+  if (needsLogin) return <OwnerLogin onSignedIn={load} onExit={onExit} />;
   if (loading && !data) return <DashboardSkeleton />;
   if (error && !data) {
     return (
@@ -138,8 +152,8 @@ export function OwnerDashboard({ shop, onExit }: OwnerDashboardProps) {
           <Button variant="outline" size="sm" onClick={load} className="gap-1.5">
             <RefreshCw className="h-4 w-4" /> Refresh
           </Button>
-          <Button variant="ghost" size="sm" onClick={onExit} className="gap-1.5">
-            <ArrowLeft className="h-4 w-4" /> Exit
+          <Button variant="ghost" size="sm" onClick={signOut} className="gap-1.5">
+            <ArrowLeft className="h-4 w-4" /> Sign out
           </Button>
         </div>
       </div>
@@ -148,7 +162,7 @@ export function OwnerDashboard({ shop, onExit }: OwnerDashboardProps) {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           icon={CalendarDays}
-          label="Bookzioni oggi"
+          label="Bookings today"
           value={String(data.stats.todayCount)}
           accent="primary"
           sub={`${data.stats.weekCount} this week`}
@@ -158,7 +172,7 @@ export function OwnerDashboard({ shop, onExit }: OwnerDashboardProps) {
           label="Revenue today"
           value={formatPrice(data.stats.todayRevenue)}
           accent="primary"
-          sub={`${formatPrice(data.stats.weekRevenue)} per week`}
+          sub={`${formatPrice(data.stats.weekRevenue)} this week`}
         />
         <KpiCard
           icon={Users}
@@ -185,14 +199,14 @@ export function OwnerDashboard({ shop, onExit }: OwnerDashboardProps) {
               Today's schedule
             </CardTitle>
             <CardDescription>
-              {data.todayBookings.length} {pluralize("appointment", data.todayBookings.length)} {pluralize("scheduled", data.todayBookings.length)}
+              {data.todayBookings.length} {pluralize("appointment", data.todayBookings.length)} scheduled
             </CardDescription>
           </CardHeader>
           <CardContent>
             {data.todayBookings.length === 0 ? (
               <div className="text-center py-10 text-sm text-muted-foreground">
                 <CalendarDays className="h-10 w-10 mx-auto mb-2 opacity-30" />
-                Nessun appointment per oggi.
+                No appointments today.
               </div>
             ) : (
               <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
@@ -212,7 +226,7 @@ export function OwnerDashboard({ shop, onExit }: OwnerDashboardProps) {
                         {new Date(b.date).toLocaleTimeString("en-US", {
                           hour: "2-digit",
                           minute: "2-digit",
-                          timeZone: "Europe/Rome",
+                          timeZone: "UTC",
                         })}
                       </span>
                       <span className="text-[10px] mt-0.5">
@@ -227,7 +241,7 @@ export function OwnerDashboard({ shop, onExit }: OwnerDashboardProps) {
                       <div className="flex items-center gap-2 mt-1">
                         {b.operatorName && (
                           <span className="text-[11px] text-muted-foreground">
-                            con {b.operatorName}
+                            with {b.operatorName}
                           </span>
                         )}
                         <span className="text-[11px] font-medium text-[var(--brand-primary)]">
@@ -345,7 +359,7 @@ export function OwnerDashboard({ shop, onExit }: OwnerDashboardProps) {
             <MessageCircle className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
             Recent notification activity
           </CardTitle>
-          <CardDescription>B2B alerts &amp; B2C WhatsApp — ultimi 10 eventi</CardDescription>
+          <CardDescription>B2B alerts &amp; B2C WhatsApp — last 10 events</CardDescription>
         </CardHeader>
         <CardContent>
           {data.recentNotifications.length === 0 ? (
@@ -470,12 +484,9 @@ function formatPrice(cents: number): string {
   return `€${(cents / 100).toFixed(2)}`;
 }
 
-/** Italian pluralizer: "appointment" → "appointment" (1) / "appuntamenti" (else). */
+/** "appointment" (1) / "appointments" (else). */
 function pluralize(word: string, count: number): string {
-  if (count === 1) return word;
-  if (word.endsWith("o")) return word.slice(0, -1) + "i";
-  if (word.endsWith("a")) return word.slice(0, -1) + "e";
-  return word;
+  return count === 1 ? word : `${word}s`;
 }
 
 function confirmRate(counts: { status: string; count: number }[]): number {
@@ -490,8 +501,8 @@ function confirmRate(counts: { status: string; count: number }[]): number {
 function statusLabel(s: string): string {
   const map: Record<string, string> = {
     confirmed: "Confirmed",
-    cancelled: "Cancelte",
-    rescheduled: "Reschedulete",
+    cancelled: "Cancelled",
+    rescheduled: "Rescheduled",
     completed: "Completed",
     noshow: "No-shows",
   };
@@ -512,9 +523,9 @@ function labelForType(t: string): string {
   const map: Record<string, string> = {
     b2b_alert: "B2B Alert",
     b2c_confirmation: "Confirmation",
-    b2c_reminder: "Promemoria",
-    b2c_cancellation: "Cancelmento",
-    b2c_rescheduled: "Reschedulezione",
+    b2c_reminder: "Reminder",
+    b2c_cancellation: "Cancellation",
+    b2c_rescheduled: "Rescheduled",
   };
   return map[t] ?? t;
 }

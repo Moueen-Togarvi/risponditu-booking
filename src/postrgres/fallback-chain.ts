@@ -5,7 +5,7 @@
  *
  *     PostgreSQL (Primary DB) ➡️ Google Sheets ➡️ DEMO_SHOPS
  *
- * In this Next.js adaptation the Primary DB is Prisma+SQLite. The Google
+ * In this Next.js adaptation the Primary DB is Prisma+PostgreSQL. The Google
  * Sheets and DEMO_SHOPS tiers are represented as graceful in-memory
  * fallbacks so the UI never hard-fails when a tenant record is missing.
  */
@@ -30,12 +30,12 @@ export const FALLBACK_ORDER: FallbackTier[] = [
  */
 export async function resolveWithFallback<T>(
   tiers: Record<FallbackTier, () => Promise<T | null>>,
-): Promise<FallbackResult<T>> {
+): Promise<FallbackResult<T | null>> {
   for (const tier of FALLBACK_ORDER) {
     const result = await tiers[tier]();
     if (result !== null && result !== undefined) {
       return { data: result, tier, warned: tier !== "primary_db" };
     }
   }
-  throw new Error("All fallback tiers exhausted — no data source available.");
+  return { data: null, tier: "demo_shops", warned: true };
 }

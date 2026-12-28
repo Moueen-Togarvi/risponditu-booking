@@ -11,6 +11,7 @@
  */
 
 import { db } from "@/lib/db";
+import { generateSlotsForDate } from "@/lib/availability";
 import type {
   Shop,
   Service,
@@ -272,16 +273,18 @@ export async function findBookingsByPhone(
   shopId: string,
   phone: string,
 ): Promise<BookingPublic[]> {
-  const normalised = phone.trim();
-  const bookings = await db.booking.findMany({
-    where: {
-      shopId,
-      customerPhone: { contains: normalised },
-      status: { in: ["confirmed", "rescheduled"] },
-    },
+  // Compare digits only, and the whole number, so that a partial number can't
+  // be used to list other customers' bookings.
+  const digits = phone.replace(/\D/g, "").replace(/^00/, "");
+  if (digits.length < 8) return [];
+  const upcoming = await db.booking.findMany({
+    where: { shopId, status: { in: ["confirmed", "rescheduled"] } },
     include: { service: true, operator: true },
     orderBy: { date: "asc" },
   });
+  const bookings = upcoming.filter(
+    (b) => b.customerPhone.replace(/\D/g, "").replace(/^00/, "") === digits,
+  );
   return bookings.map((b) => ({
     id: b.id,
     serviceId: b.serviceId,
@@ -334,6 +337,58 @@ export interface CreateBookingInput {
   notes?: string;
 }
 
+/**
+ * Throws unless the time is a free slot inside opening hours. Holds a lock on
+ * the shop until the transaction ends, so two people can't take one slot.
+ */
+async function assertSlotFree(
+  tx: Prisma.TransactionClient,
+  opts: {
+    shopId: string;
+    operatorId: string | null;
+    date: Date;
+    durationMinutes: number;
+    ignoreBookingId?: string;
+  },
+): Promise<void> {
+  if (Number.isNaN(opts.date.getTime())) throw new Error("Invalid date.");
+  await tx.$queryRaw`SELECT 1 FROM "shops" WHERE "id" = ${opts.shopId} FOR UPDATE`;
+  const shop = await tx.shop.findUniqueOrThrow({
+    where: { id: opts.shopId },
+    include: { businessHours: true },
+  });
+  const [year, monthIndex, day] = [
+    opts.date.getUTCFullYear(),
+    opts.date.getUTCMonth(),
+    opts.date.getUTCDate(),
+  ];
+  const bookings = await tx.booking.findMany({
+    where: {
+      shopId: opts.shopId,
+      date: {
+        gte: new Date(Date.UTC(year, monthIndex, day)),
+        lt: new Date(Date.UTC(year, monthIndex, day + 1)),
+      },
+      status: { in: ["confirmed", "rescheduled"] },
+      ...(opts.ignoreBookingId ? { id: { not: opts.ignoreBookingId } } : {}),
+    },
+    select: { date: true, durationMinutes: true, operatorId: true },
+  });
+  const slot = generateSlotsForDate({
+    shop,
+    businessHours: shop.businessHours,
+    year,
+    monthIndex,
+    day,
+    bookings,
+    operatorId: opts.operatorId,
+    serviceDurationMinutes: opts.durationMinutes,
+  }).find((s) => s.iso === opts.date.toISOString());
+  if (!slot?.available) {
+    throw new Error("Slot no longer available — please pick another time.");
+  }
+}
+
 export async function createBooking(
   input: CreateBookingInput,
 ): Promise<BookingPublic> {
@@ -345,33 +400,34 @@ export async function createBooking(
     throw new Error("Shop or service not found for booking.");
   }
 
-  const conflicting = await db.booking.findFirst({
-    where: {
-      shopId: input.shopId,
-      operatorId: input.operatorId ?? undefined,
-      date: input.date,
-      status: { in: ["confirmed", "rescheduled"] },
-    },
-  });
-  if (conflicting) {
-    throw new Error("Slot no longer available — please pick another time.");
+  if (input.operatorId) {
+    const operator = await db.operator.findUnique({ where: { id: input.operatorId } });
+    if (!operator || operator.shopId !== shop.id) throw new Error("Stylist not found.");
   }
 
-  const created = await db.booking.create({
-    data: {
-      shopId: input.shopId,
-      serviceId: input.serviceId,
+  const created = await db.$transaction(async (tx) => {
+    await assertSlotFree(tx, {
+      shopId: shop.id,
       operatorId: input.operatorId,
-      customerName: input.customerName,
-      customerPhone: input.customerPhone,
-      customerEmail: input.customerEmail ?? null,
       date: input.date,
       durationMinutes: service.durationMinutes,
-      priceCents: service.priceCents,
-      status: "confirmed",
-      notes: input.notes ?? null,
-    },
-    include: { service: true, operator: true },
+    });
+    return tx.booking.create({
+      data: {
+        shopId: input.shopId,
+        serviceId: input.serviceId,
+        operatorId: input.operatorId,
+        customerName: input.customerName,
+        customerPhone: input.customerPhone,
+        customerEmail: input.customerEmail ?? null,
+        date: input.date,
+        durationMinutes: service.durationMinutes,
+        priceCents: service.priceCents,
+        status: "confirmed",
+        notes: input.notes ?? null,
+      },
+      include: { service: true, operator: true },
+    });
   });
 
   return {
@@ -425,23 +481,21 @@ export async function rescheduleBooking(
   const existing = await db.booking.findUnique({ where: { id: bookingId } });
   if (!existing || existing.shopId !== shopId) return null;
 
-  const conflicting = await db.booking.findFirst({
-    where: {
-      shopId,
-      operatorId: existing.operatorId ?? undefined,
-      date: newDate,
-      status: { in: ["confirmed", "rescheduled"] },
-      id: { not: bookingId },
-    },
-  });
-  if (conflicting) {
-    throw new Error("Target slot already booked — pick another time.");
-  }
+  if (existing.status === "cancelled") throw new Error("This booking was cancelled.");
 
-  const updated = await db.booking.update({
-    where: { id: bookingId },
-    data: { date: newDate, status: "rescheduled" },
-    include: { service: true, operator: true },
+  const updated = await db.$transaction(async (tx) => {
+    await assertSlotFree(tx, {
+      shopId,
+      operatorId: existing.operatorId,
+      date: newDate,
+      durationMinutes: existing.durationMinutes,
+      ignoreBookingId: bookingId,
+    });
+    return tx.booking.update({
+      where: { id: bookingId },
+      data: { date: newDate, status: "rescheduled" },
+      include: { service: true, operator: true },
+    });
   });
   return {
     id: updated.id,
@@ -486,7 +540,8 @@ export async function logNotification(
       channel: payload.channel,
       recipient: payload.recipient,
       payload: JSON.stringify(payload),
-      status: "sent",
+      // Nothing is delivered yet: no WhatsApp or email provider is connected.
+      status: "queued",
     },
   });
 }

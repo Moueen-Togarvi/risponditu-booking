@@ -51,6 +51,30 @@ export function parseHM(hm: string): { h: number; m: number } {
   return { h: h || 0, m: m || 0 };
 }
 
+/**
+ * The current moment in the same form as stored bookings: the salon's
+ * wall-clock time expressed as UTC.
+ */
+export function wallClockNow(timeZone: string = ROME_TZ): Date {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    })
+      .formatToParts(new Date())
+      .map((p) => [p.type, Number(p.value)]),
+  );
+  return new Date(
+    Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second),
+  );
+}
+
 /** Returns the BusinessHour for a given JS Date (in Rome wall-clock). */
 export function businessHourForDate(
   hours: BusinessHour[],
@@ -87,7 +111,7 @@ export function generateSlotsForDate(opts: {
     day,
     bookings,
     serviceDurationMinutes,
-    nowUtc = new Date(),
+    nowUtc = wallClockNow(opts.shop.timezone),
   } = opts;
 
   const candidate = localToUtc(year, monthIndex, day, 0, 0);
@@ -118,7 +142,7 @@ export function generateSlotsForDate(opts: {
         iso: slotStart.toISOString(),
         label,
         available: false,
-        reason: "Passato",
+        reason: "Past",
       });
       continue;
     }
@@ -138,7 +162,7 @@ export function generateSlotsForDate(opts: {
       iso: slotStart.toISOString(),
       label,
       available: !overlap,
-      reason: overlap ? "Occupato" : undefined,
+      reason: overlap ? "Booked" : undefined,
     });
   }
 
@@ -204,7 +228,7 @@ export async function availabilityForRange(opts: {
   const daysInMonth = new Date(
     Date.UTC(year, monthIndex + 1, 0),
   ).getUTCDate();
-  const nowUtc = new Date();
+  const nowUtc = wallClockNow(shop.timezone);
   const fullyBookedDays: number[] = [];
 
   for (let day = 1; day <= daysInMonth; day++) {

@@ -20,15 +20,11 @@ import { PrismaClient } from "@prisma/client";
 const db = new PrismaClient();
 
 async function main() {
-  console.log("🧹 Cleaning existing data…");
-  await db.notification.deleteMany();
-  await db.review.deleteMany();
-  await db.booking.deleteMany();
-  await db.operatorService.deleteMany();
-  await db.operator.deleteMany();
-  await db.service.deleteMany();
-  await db.businessHour.deleteMany();
-  await db.shop.deleteMany();
+  // Runs on every deployment, so it must never touch an existing database.
+  if ((await db.shop.count()) > 0) {
+    console.log("ℹ️  Shops already exist — skipping seed.");
+    return;
+  }
 
   // ---------- Shop 1: Bella Vista Hair Studio ----------
   // Palette: deep oxblood + warm blush (Aveda / Aesop-inspired editorial tone)

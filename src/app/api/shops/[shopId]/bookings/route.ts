@@ -62,6 +62,12 @@ export async function POST(
     return NextResponse.json({ error: "invalid JSON body" }, { status: 400 });
   }
 
+  const tooLong = [body.customerName, body.customerPhone, body.customerEmail, body.notes].some(
+    (value) => value != null && (typeof value !== "string" || value.length > 500),
+  );
+  if (tooLong) {
+    return NextResponse.json({ error: "One of the fields is not valid" }, { status: 400 });
+  }
   if (!body.serviceId || !body.customerName || !body.customerPhone || !body.date) {
     return NextResponse.json(
       { error: "serviceId, customerName, customerPhone, date are required" },
@@ -102,7 +108,7 @@ export async function POST(
     month: "long",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Europe/Rome",
+    timeZone: "UTC",
   });
 
   // B2B alert → salon owner (email + webhook channels)
@@ -155,9 +161,9 @@ export async function POST(
     {
       booking,
       notifications: {
-        b2bAlert: { sent: true, recipient: shop.ownerEmail },
+        b2bAlert: { sent: false, recipient: shop.ownerEmail },
         b2cWhatsapp: {
-          sent: true,
+          sent: false,
           recipient: booking.customerPhone,
           buttons: ["Reschedule", "Cancel"],
         },
