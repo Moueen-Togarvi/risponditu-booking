@@ -7,6 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD ?? "";
+
 export function OwnerLogin({
   onSignedIn,
   onExit,
@@ -18,8 +20,17 @@ export function OwnerLogin({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    return signIn(password);
+  };
+
+  const signInAsDemo = () => {
+    setPassword(DEMO_PASSWORD);
+    return signIn(DEMO_PASSWORD);
+  };
+
+  const signIn = async (password: string) => {
     setBusy(true);
     setError(null);
     try {
@@ -72,6 +83,20 @@ export function OwnerLogin({
               Back
             </Button>
           </div>
+          {DEMO_PASSWORD && (
+            <div className="space-y-2 border-t pt-4">
+              <p className="text-center text-sm text-muted-foreground">Or use the demo account</p>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                disabled={busy}
+                onClick={signInAsDemo}
+              >
+                As Salon Owner
+              </Button>
+            </div>
+          )}
         </form>
       </CardContent>
     </Card>

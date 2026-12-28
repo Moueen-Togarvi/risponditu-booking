@@ -5,6 +5,8 @@ import { NextResponse } from "next/server";
 /**
  * Owner sign-in. One password (OWNER_PASSWORD) opens the owner screens of
  * every salon; the browser then holds a signed, expiring cookie.
+ * NEXT_PUBLIC_DEMO_PASSWORD is a second, public password for the one-click demo
+ * button. Removing it turns demo sign-in off.
  */
 
 const COOKIE_NAME = "owner_session";
@@ -15,17 +17,19 @@ function equal(a: string, b: string): boolean {
   return timingSafeEqual(digest(a), digest(b));
 }
 
-/** The password is part of the key, so changing it signs everyone out. */
+/** The passwords are part of the key, so changing one signs everyone out. */
 function sign(expires: string): string | null {
   const secret = process.env.SESSION_SECRET;
   const password = process.env.OWNER_PASSWORD;
-  if (!secret || !password) return null;
-  return createHmac("sha256", `${secret}:${password}`).update(expires).digest("base64url");
+  const demo = process.env.NEXT_PUBLIC_DEMO_PASSWORD;
+  if (!secret || !(password || demo)) return null;
+  return createHmac("sha256", [secret, password, demo].filter(Boolean).join(":")).update(expires).digest("base64url");
 }
 
 export function checkOwnerPassword(password: string): boolean {
-  const expected = process.env.OWNER_PASSWORD;
-  return Boolean(expected) && equal(password, expected!);
+  return [process.env.OWNER_PASSWORD, process.env.NEXT_PUBLIC_DEMO_PASSWORD].some(
+    (expected) => Boolean(expected) && equal(password, expected!),
+  );
 }
 
 export async function createOwnerSession(): Promise<boolean> {
