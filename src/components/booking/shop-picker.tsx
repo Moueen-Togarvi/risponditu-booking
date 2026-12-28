@@ -97,8 +97,7 @@ export function ShopPicker({ onSelect }: ShopPickerProps) {
 
       <footer className="mt-auto border-t bg-muted/30">
         <div className="mx-auto max-w-5xl px-4 py-6 text-center text-xs text-muted-foreground">
-          RispondiTu · Multi-tenant SaaS for hair salons &amp; barbershops ·
-          Fallback: PostgreSQL ➡️ Google Sheets ➡️ DEMO_SHOPS
+          RispondiTu · Multi-tenant SaaS for hair salons &amp; barbershops
         </div>
       </footer>
     </div>

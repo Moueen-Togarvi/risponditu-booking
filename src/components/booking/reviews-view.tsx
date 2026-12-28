@@ -277,7 +277,7 @@ export function ReviewsView({ shop, services, onExit }: ReviewsViewProps) {
             Tutte le reviews
           </CardTitle>
           <CardDescription>
-            {summary?.count ?? 0} reviews per {shop.businessName}
+            {summary?.count ?? 0} reviews for {shop.businessName}
           </CardDescription>
         </CardHeader>
         <CardContent>

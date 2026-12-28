@@ -71,7 +71,7 @@ export function NextSlotsWidget({
               Next available slots
             </CardTitle>
             <CardDescription className="mt-1">
-              Book in un tap — i primi 3 liberi nei prossimi giorni
+              Book in one tap — the next 3 free times
             </CardDescription>
           </div>
           <Badge
